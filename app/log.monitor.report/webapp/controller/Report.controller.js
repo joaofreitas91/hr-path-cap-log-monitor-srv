@@ -200,6 +200,26 @@ sap.ui.define([
             this.getView().getModel("view").setProperty("/counts/logsTable", oHeaderContext.getProperty("$count") ?? 0);
         },
 
+        /**
+         * The search runs first because the payload filters are applied as a list of IDs from
+         * matchingLogIds, which has to be resolved again to cover logs created since the last
+         * search. The binding is then refreshed explicitly: the filters are usually unchanged,
+         * and filter() skips the request when they are deep-equal to the ones in force.
+         */
+        async onRefreshLogs() {
+            const oButton = this.byId("btnRefreshLogs");
+            oButton.setBusy(true);
+            try {
+                await this.onSearch();
+                await this.byId("logsTable").getBinding("items").requestRefresh();
+            } catch (e) {
+                MessageToast.show(this.getText("refreshFailed"));
+                console.error(e);
+            } finally {
+                oButton.setBusy(false);
+            }
+        },
+
         /* ---------- spreadsheet export of the filtered logs ---------- */
 
         async onExportLogs() {

@@ -171,6 +171,14 @@
                             enabled="{= (${view>/counts/logsTable} || 0) &gt; 0 }"
                             press=".onExportLogs"
                         />
+                        <ToolbarSeparator id="logsToolbarSeparator" />
+                        <Button
+                            id="btnRefreshLogs"
+                            text="{i18n>refresh}"
+                            icon="sap-icon://refresh"
+                            type="Transparent"
+                            press=".onRefreshLogs"
+                        />
                     </OverflowToolbar>
                 </headerToolbar>
                 <noData>
