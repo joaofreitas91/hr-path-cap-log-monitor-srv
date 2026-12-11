@@ -9,6 +9,17 @@ export default function () {
     const { IntegrationLogs } = this.entities;
     const db = cds.entities('log.monitor.db');
 
+    // @assert.target cannot do this here: CAP skips the check because Integrations is not
+    // exposed in this service, so the foreign key is verified explicitly.
+    this.before('CREATE', IntegrationLogs, async req => {
+        const sIntegrationID = req.data.integration_ID ?? req.data.integration?.ID;
+        if (!sIntegrationID) return;
+
+        if (!await cds.run(SELECT.one.from(db.Integrations).columns('ID').where({ ID: sIntegrationID }))) {
+            req.reject(400, 'INTEGRATION_NOT_FOUND');
+        }
+    });
+
     const notifyLog = async oLog => {
         const aRecipients = await resolveRecipients(oLog.integration_ID, oLog.status);
         if (aRecipients.length === 0) return;

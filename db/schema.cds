@@ -121,9 +121,15 @@ entity IntegrationLogs @(restrict: [
         to   : 'administrator',
     }
 ]) : cuid, managed {
-    executedAt  : Timestamp not null;
-    status      : ExecutionStatus not null;
+    @mandatory
+    executedAt  : Timestamp;
+
+    @mandatory
+    @assert.enum
+    status      : ExecutionStatus;
+
     payload     : LargeString;
 
-    integration : Association to Integrations not null;
+    @mandatory
+    integration : Association to Integrations;
 }
