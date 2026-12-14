@@ -25,3 +25,6 @@ mta_archives/
 app/log.monitor.report/dist/
 app/log.monitor.cockpit/dist/
 resources/*.zip
+
+# auto generated wildcard
+db/.env
