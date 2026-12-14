@@ -1,0 +1,39 @@
+<core:FragmentDefinition
+    xmlns:core="sap.ui.core"
+    xmlns="sap.m"
+>
+    <TableSelectDialog
+        id="linkAccessGroupsDialog"
+        title="{i18n>linkAccessGroupsTitle}"
+        multiSelect="true"
+        rememberSelections="false"
+        confirmButtonText="{i18n>link}"
+        noDataText="{i18n>noGroupsToLink}"
+        searchPlaceholder="{i18n>searchGroups}"
+        growingThreshold="50"
+        contentWidth="48rem"
+        search=".onAccessGroupLinkDialogSearch"
+        liveChange=".onAccessGroupLinkDialogSearch"
+        confirm=".onAccessGroupLinkDialogConfirm"
+        items="{
+            path: '/Groups',
+            sorter: { path: 'description' },
+            suspended: true
+        }"
+    >
+        <columns>
+            <Column id="colLinkAccessGroupDescription">
+                <Text id="hdrLinkAccessGroupDescription" text="{i18n>description}" />
+            </Column>
+            <Column id="colLinkAccessGroupIas">
+                <Text id="hdrLinkAccessGroupIas" text="{i18n>iasGroup}" />
+            </Column>
+        </columns>
+        <ColumnListItem id="linkAccessGroupItem">
+            <cells>
+                <Text id="cellLinkAccessGroupDescription" text="{description}" />
+                <Text id="cellLinkAccessGroupIas" text="{= ${iasUserGroup} || '—' }" class="lmcMonospace" />
+            </cells>
+        </ColumnListItem>
+    </TableSelectDialog>
+</core:FragmentDefinition>

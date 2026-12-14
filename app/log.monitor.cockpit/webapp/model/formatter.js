@@ -25,13 +25,13 @@ sap.ui.define([], () => {
         },
 
         /**
-         * Number of users of a notified group, by notification ID. A binding to
-         * "integrationGroup/group/userGroups/$count" would make OData V4 request an $expand path
-         * the service rejects, so the counts are collected from the loaded rows (see
-         * IntegrationDetail.onNotificationGroupsUpdateFinished) and looked up here.
+         * Number of users of a group, by the ID of the row that references it. A binding to
+         * ".../group/userGroups/$count" would make OData V4 request an $expand path the service
+         * rejects, so the counts are collected from the loaded rows (see IntegrationDetail's
+         * onNotificationGroupsUpdateFinished and onAccessGroupsUpdateFinished) and looked up here.
          */
-        notifiedGroupUserCount(sNotificationId, mCounts) {
-            return mCounts?.[sNotificationId] ?? 0;
+        groupUserCount(sRowId, mCounts) {
+            return mCounts?.[sRowId] ?? 0;
         },
 
         // "this" is the control or the controller, depending on how UI5 binds the formatter

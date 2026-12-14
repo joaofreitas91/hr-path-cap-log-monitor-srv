@@ -66,16 +66,6 @@ sap.ui.define([
             const sId = this._sIntegrationId = oEvent.getParameter("arguments").id;
             this.bindViewElement(`/Integrations(${sId})`);
             this._attachNotificationPatchHandlers();
-
-            // Groups are listed from /Groups so each row can count its users
-            const oGroupsBinding = this.byId("accessGroupsTable").getBinding("items");
-            oGroupsBinding.filter(new Filter({
-                path: "integrationGroups",
-                operator: FilterOperator.Any,
-                variable: "link",
-                condition: new Filter("link/integration_ID", FilterOperator.EQ, sId)
-            }));
-            if (oGroupsBinding.isSuspended()) oGroupsBinding.resume(); else oGroupsBinding.refresh();
         },
 
         onNavBack() {
@@ -141,6 +131,95 @@ sap.ui.define([
         onSearchNotificationGroups(oEvent) {
             this.searchTable("notificationGroupsTable", ["integrationGroup/group/description", "integrationGroup/group/iasUserGroup"],
                 oEvent.getParameter("newValue"), FilterType.Control);
+        },
+
+        /* ---------- groups with access ---------- */
+
+        onSearchAccessGroups(oEvent) {
+            this.searchTable("accessGroupsTable", ["group/description", "group/iasUserGroup"], oEvent.getParameter("newValue"));
+        },
+
+        /** Collects the user count of each linked group from the loaded rows, for the Usuários column. */
+        onAccessGroupsUpdateFinished(oEvent) {
+            this.onTableUpdateFinished(oEvent);
+            const aContexts = oEvent.getSource().getBinding("items").getAllCurrentContexts();
+            this.getViewModel().setProperty("/accessGroupUserCounts", Object.fromEntries(aContexts.map(oContext => [
+                oContext.getProperty("ID"),
+                (oContext.getObject("group/userGroups") ?? []).length
+            ])));
+        },
+
+        async onLinkAccessGroups() {
+            this._oLinkAccessGroupsDialog ??= await this.loadFragment({
+                name: "com.hrpath.log.monitor.cockpit.fragment.LinkAccessGroupsDialog"
+            });
+
+            // Fresh request on every open, so groups linked in the meantime are not offered
+            const oBinding = this._oLinkAccessGroupsDialog.getBinding("items");
+            oBinding.filter(this._getWithoutAccessFilter());
+            if (oBinding.isSuspended()) oBinding.resume(); else oBinding.refresh();
+            this._oLinkAccessGroupsDialog.open();
+        },
+
+        _getWithoutAccessFilter() {
+            return new Filter({
+                path: "integrationGroups",
+                operator: FilterOperator.All,
+                variable: "link",
+                condition: new Filter("link/integration_ID", FilterOperator.NE, this._sIntegrationId)
+            });
+        },
+
+        onAccessGroupLinkDialogSearch(oEvent) {
+            const sQuery = (oEvent.getParameter("value") ?? "").trim();
+            const aFilters = [this._getWithoutAccessFilter()];
+            if (sQuery) {
+                aFilters.push(new Filter({
+                    filters: ["description", "iasUserGroup"].map(sPath => new Filter({
+                        path: sPath,
+                        operator: FilterOperator.Contains,
+                        value1: sQuery,
+                        caseSensitive: false
+                    })),
+                    and: false
+                }));
+            }
+            oEvent.getSource().getBinding("items").filter(new Filter({ filters: aFilters, and: true }));
+        },
+
+        async onAccessGroupLinkDialogConfirm(oEvent) {
+            const aContexts = oEvent.getParameter("selectedContexts") ?? [];
+            if (aContexts.length === 0) return;
+
+            const oModel = this.getView().getModel();
+            const oLinkBinding = oModel.bindList("/IntegrationGroups", undefined, [], [], { $$updateGroupId: LINK_GROUP });
+            aContexts.forEach(oContext => {
+                oLinkBinding.create({ integration_ID: this._sIntegrationId, group_ID: oContext.getProperty("ID") })
+                    .created().catch(() => { /* discarded by resetChanges below */ });
+            });
+
+            await oModel.submitBatch(LINK_GROUP);
+            if (oModel.hasPendingChanges(LINK_GROUP)) {
+                MessageBox.error(this._lastErrorMessage());
+                oModel.resetChanges(LINK_GROUP);
+            } else {
+                MessageToast.show(this.getCountText("accessGroupsLinked", aContexts.length));
+            }
+            this.refreshTable("accessGroupsTable");
+        },
+
+        onUnlinkAccessGroups() {
+            const iCount = this.byId("accessGroupsTable").getSelectedContexts().length;
+            const sIntegration = this.getView().getBindingContext().getProperty("description");
+            this.confirmDelete({
+                tableId: "accessGroupsTable",
+                title: this.getText("unlink"),
+                text: `${this.getCountText("unlinkAccessGroupsText", iCount, [sIntegration])}\n\n${this.getText("unlinkAccessGroupsTextInfo")}`,
+                toastKey: "accessGroupsUnlinked",
+                confirmText: this.getText("unlink"),
+                // The service also deletes the notifications of the removed links, which only a refresh shows
+                onDeleted: () => this.refreshTable("accessGroupsTable")
+            });
         },
 
         /* ---------- notification recipients ---------- */
@@ -273,7 +352,7 @@ sap.ui.define([
         },
 
         onAccessGroupPress(oEvent) {
-            this.getRouter().navTo("groupDetail", { id: oEvent.getSource().getBindingContext().getProperty("ID") });
+            this.getRouter().navTo("groupDetail", { id: oEvent.getSource().getBindingContext().getProperty("group/ID") });
         },
 
         /* ---------- integration API ---------- */

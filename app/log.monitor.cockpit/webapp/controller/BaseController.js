@@ -121,9 +121,10 @@ sap.ui.define([
 
         /**
          * Asks for confirmation and deletes the selected rows of a table.
-         * @param {object} mOptions tableId, title, text, toastKey, confirmText, state ("warning" for destructive cascades)
+         * @param {object} mOptions tableId, title, text, toastKey, confirmText, state ("warning" for destructive cascades),
+         *                          onDeleted (called after a successful delete, e.g. to refresh what the server cascaded)
          */
-        confirmDelete({ tableId, title, text, toastKey, confirmText, state }) {
+        confirmDelete({ tableId, title, text, toastKey, confirmText, state, onDeleted }) {
             const oTable = this.byId(tableId);
             const aContexts = oTable.getSelectedContexts();
             if (aContexts.length === 0) return;
@@ -138,6 +139,7 @@ sap.ui.define([
                     try {
                         await Promise.all(aContexts.map(oContext => oContext.delete("$auto")));
                         MessageToast.show(this.getCountText(toastKey, aContexts.length));
+                        onDeleted?.();
                     } catch (oError) {
                         MessageBox.error(oError.message);
                     }

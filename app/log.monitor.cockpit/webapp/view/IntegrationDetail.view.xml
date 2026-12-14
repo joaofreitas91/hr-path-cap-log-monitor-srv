@@ -204,16 +204,18 @@
                         <Table
                             id="accessGroupsTable"
                             class="lmcCard"
+                            mode="MultiSelect"
                             growing="true"
-                            updateFinished=".onTableUpdateFinished"
+                            growingThreshold="50"
+                            selectionChange=".onTableSelectionChange"
+                            updateFinished=".onAccessGroupsUpdateFinished"
                             items="{
-                                path: '/Groups',
+                                path: 'integrationGroups',
                                 parameters: {
                                     $count: true,
-                                    $expand: 'userGroups($select=ID)'
+                                    $expand: 'group($select=ID,description,iasUserGroup;$expand=userGroups($select=ID))'
                                 },
-                                sorter: { path: 'description' },
-                                suspended: true
+                                sorter: { path: 'group/description' }
                             }"
                         >
                             <headerToolbar>
@@ -224,16 +226,36 @@
                                         level="H2"
                                     />
                                     <ToolbarSpacer id="accessGroupsToolbarSpacer" />
-                                    <Text id="accessGroupsHint" text="{i18n>manageLinksHint}" class="lmcHint" />
+                                    <SearchField
+                                        id="accessGroupsSearch"
+                                        width="20rem"
+                                        placeholder="{i18n>searchGroups}"
+                                        liveChange=".onSearchAccessGroups"
+                                    />
+                                    <Button
+                                        id="btnLinkAccessGroups"
+                                        text="{i18n>link}"
+                                        icon="sap-icon://chain-link"
+                                        type="Emphasized"
+                                        press=".onLinkAccessGroups"
+                                    />
+                                    <Button
+                                        id="btnUnlinkAccessGroups"
+                                        text="{i18n>unlink}"
+                                        icon="sap-icon://broken-link"
+                                        type="Transparent"
+                                        enabled="{= ${view>/selected/accessGroupsTable} > 0 }"
+                                        press=".onUnlinkAccessGroups"
+                                    />
                                 </OverflowToolbar>
                             </headerToolbar>
                             <noData>
                                 <IllustratedMessage
                                     id="accessGroupsNoData"
-                                    illustrationType="sapIllus-NoEntries"
+                                    illustrationType="{= ${view>/search/accessGroupsTable} ? 'sapIllus-NoSearchResults' : 'sapIllus-NoEntries' }"
                                     illustrationSize="Dot"
                                     title="{i18n>noAccessGroups}"
-                                    description="{i18n>noAccessGroupsHint}"
+                                    description="{= ${view>/search/accessGroupsTable} ? ${i18n>noResultsFor}.replace('{0}', ${view>/search/accessGroupsTable}) : ${i18n>noAccessGroupsHint} }"
                                 />
                             </noData>
                             <columns>
@@ -250,9 +272,15 @@
                             <items>
                                 <ColumnListItem id="accessGroupItem" type="Navigation" press=".onAccessGroupPress">
                                     <cells>
-                                        <ObjectIdentifier id="cellAccessGroupDescription" title="{description}" />
-                                        <Text id="cellAccessGroupIas" text="{= ${iasUserGroup} || '—' }" class="lmcMonospace" />
-                                        <Text id="cellAccessGroupUsers" text="{userGroups/$count}" />
+                                        <ObjectIdentifier id="cellAccessGroupDescription" title="{group/description}" />
+                                        <Text id="cellAccessGroupIas" text="{= ${group/iasUserGroup} || '—' }" class="lmcMonospace" />
+                                        <Text
+                                            id="cellAccessGroupUsers"
+                                            text="{
+                                                parts: ['ID', 'view>/accessGroupUserCounts'],
+                                                formatter: '.formatter.groupUserCount'
+                                            }"
+                                        />
                                     </cells>
                                 </ColumnListItem>
                             </items>
@@ -620,7 +648,7 @@
                                             id="cellNotificationGroupUsers"
                                             text="{
                                                 parts: ['ID', 'view>/userCounts'],
-                                                formatter: '.formatter.notifiedGroupUserCount'
+                                                formatter: '.formatter.groupUserCount'
                                             }"
                                         />
                                         <CheckBox
