@@ -194,6 +194,11 @@
                     <Column id="colLogIntegration">
                         <Text id="hdrLogIntegration" text="{i18n>integration}" />
                     </Column>
+                    <!-- The widest of the technical values and the least interesting of the
+                         columns, so it is the first to move into the popin -->
+                    <Column id="colLogId" width="21rem" minScreenWidth="Desktop" demandPopin="true">
+                        <Text id="hdrLogId" text="{i18n>logId}" />
+                    </Column>
                     <Column id="colLogExecutedAt" width="13rem" minScreenWidth="Tablet" demandPopin="true">
                         <Text id="hdrLogExecutedAt" text="{i18n>dateTime}" />
                     </Column>
@@ -212,6 +217,12 @@
                                 id="cellLogIntegration"
                                 title="{integration/description}"
                                 text="{integration/source} → {integration/target}"
+                            />
+                            <Text
+                                id="cellLogId"
+                                text="{ID}"
+                                wrapping="false"
+                                class="lmcMonospace"
                             />
                             <Text
                                 id="cellLogExecutedAt"
