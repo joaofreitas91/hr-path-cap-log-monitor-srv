@@ -21,6 +21,7 @@
     "start": "cds-serve",
     "watch": "cds watch",
     "watch:hybrid": "cds watch --profile hybrid",
+    "maildev": "npx -y maildev",
     "watch-log.monitor.report": "cds watch --open com.hrpath.log.monitor.report/index.html?sap-ui-xx-viewCache=false --livereload false",
     "watch-log.monitor.cockpit": "cds watch --open com.hrpath.log.monitor.cockpit/index.html?sap-ui-xx-viewCache=false --livereload false",
     "undeploy": "cf undeploy hr-path-cap-log-monitor --delete-services --delete-service-keys --delete-service-brokers",

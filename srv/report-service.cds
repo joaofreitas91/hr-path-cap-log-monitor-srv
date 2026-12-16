@@ -18,6 +18,9 @@ service LogMonitorReport @(requires: [
     @readonly
     entity IntegrationLogs   as projection on db.IntegrationLogs;
 
+    @readonly
+    entity Payloads          as projection on db.Payloads;
+
     function matchingLogIds(integrationID: UUID, fieldsFilter: String) returns String;
 
     // One selected record: the name of the integration's configured reprocessing field

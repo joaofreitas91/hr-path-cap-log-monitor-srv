@@ -15,24 +15,28 @@ export default function () {
         }
         if (!integrationID || aEntries.length === 0) return JSON.stringify([]);
 
-        const { IntegrationLogs } = this.entities;
-        const aLogs = await this.run(
-            SELECT.from(IntegrationLogs).columns('ID', 'payload').where({ integration_ID: integrationID })
+        // Read through the service projection, so the @restrict of Payloads decides which records
+        // this caller may see: a log they may not see contributes no ID.
+        const { Payloads } = this.entities;
+        const aRows = await this.run(
+            SELECT.from(Payloads).columns('integrationLog_ID', 'content')
+                .where({ 'integrationLog.integration_ID': integrationID })
         );
 
-        const aMatchingIds = aLogs
-            .filter(log => {
-                let aRecords;
+        // A log matches when one of its records matches every given field
+        const aMatchingIds = [...new Set(aRows
+            .filter(oRow => {
+                let oRecord;
                 try {
-                    aRecords = [].concat(JSON.parse(log.payload ?? '{}'));
+                    oRecord = JSON.parse(oRow.content ?? '{}');
                 } catch {
                     return false;
                 }
-                return aRecords.some(oRecord => aEntries.every(([sField, sValue]) =>
-                    String(oRecord[sField] ?? '').toLowerCase().includes(String(sValue).toLowerCase())
-                ));
+                return aEntries.every(([sField, sValue]) =>
+                    String(oRecord?.[sField] ?? '').toLowerCase().includes(String(sValue).toLowerCase())
+                );
             })
-            .map(log => log.ID);
+            .map(oRow => oRow.integrationLog_ID))];
 
         return JSON.stringify(aMatchingIds);
     });

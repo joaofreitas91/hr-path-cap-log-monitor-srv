@@ -363,46 +363,89 @@ sap.ui.define([
             const aFields = await this.getView().getModel()
                 .bindList("fields", oContext, [new Sorter("fieldName")], [], { $select: "fieldName" })
                 .requestContexts(0, 1000);
-            const oPayload = Object.fromEntries(aFields.map(oField => [oField.getProperty("fieldName"), ""]));
-            const oSample = {
+            // The payload is always a collection of records: one object per record
+            const aPayload = [Object.fromEntries(aFields.map(oField => [oField.getProperty("fieldName"), ""]))];
+            const oPaths = await this._requestApiPaths();
+            const sLogsPath = oPaths.logs ?? "";
+
+            const oCreate = {
                 integration_ID: oContext.getProperty("ID"),
                 executedAt: SAMPLE_EXECUTED_AT,
-                status: "SUCCESS",
-                payload: oPayload
+                status: "RUNNING",
+                payload: aPayload
             };
+            const oAppend = {
+                integrationLog_ID: this.getText("apiSampleLogId"),
+                payload: aPayload
+            };
+            const oFinalise = { status: "ERROR" };
 
             this.getView().getModel("apiSample").setData({
-                endpoint: await this._requestApiPath(),
                 hasFields: aFields.length > 0,
-                // Shown expanded so it can be read; sent with payload as the JSON string the API expects
-                display: JSON.stringify(oSample, null, 2),
-                body: JSON.stringify({ ...oSample, payload: JSON.stringify(oPayload) }, null, 2)
+                // One entry per call of the lifecycle; "display" is read on screen, "body" is copied.
+                // The payload goes expanded on screen and as the JSON string the API expects in "body".
+                calls: [
+                    {
+                        key: "create",
+                        tab: this.getText("apiTabCallCreate"),
+                        description: this.getText("apiCallCreate"),
+                        method: "POST",
+                        state: "Information",
+                        endpoint: sLogsPath,
+                        payloadHint: true,
+                        display: JSON.stringify(oCreate, null, 2),
+                        body: JSON.stringify({ ...oCreate, payload: JSON.stringify(aPayload) }, null, 2)
+                    },
+                    {
+                        key: "append",
+                        tab: this.getText("apiTabCallAppend"),
+                        description: this.getText("apiCallAppend"),
+                        method: "POST",
+                        state: "Information",
+                        endpoint: oPaths.payloads ?? "",
+                        payloadHint: true,
+                        display: JSON.stringify(oAppend, null, 2),
+                        body: JSON.stringify({ ...oAppend, payload: JSON.stringify(aPayload) }, null, 2)
+                    },
+                    {
+                        key: "finalise",
+                        tab: this.getText("apiTabCallFinalise"),
+                        description: this.getText("apiCallFinalise"),
+                        method: "PATCH",
+                        state: "Warning",
+                        endpoint: sLogsPath && `${sLogsPath}/{ID}`,
+                        payloadHint: false,
+                        display: JSON.stringify(oFinalise, null, 2),
+                        body: JSON.stringify(oFinalise, null, 2)
+                    }
+                ]
             });
 
             this._oApiDialog ??= await this.loadFragment({ name: "com.hrpath.log.monitor.cockpit.fragment.IntegrationApiDialog" });
             this._oApiDialog.open();
         },
 
-        async _requestApiPath() {
+        /** The service-relative paths of the ingestion API; empty when the backend cannot supply them. */
+        async _requestApiPaths() {
             const oOperation = this.getView().getModel().bindContext("/integrationApiPath(...)");
             try {
                 await oOperation.execute();
-                // A function returning a primitive is wrapped as { value: ... }
-                const vResult = oOperation.getBoundContext().getObject();
-                return (vResult && typeof vResult === "object" ? vResult.value : vResult) ?? "";
+                return oOperation.getBoundContext().getObject() ?? {};
             } catch {
-                return "";
+                return {};
             } finally {
                 oOperation.destroy();
             }
         },
 
-        onCopyApiEndpoint() {
-            this.copyToClipboard(this.getView().getModel("apiSample").getProperty("/endpoint"), "apiEndpointCopied", "apiEndpointCopyFailed");
+        onCopyApiEndpoint(oEvent) {
+            const oCall = oEvent.getSource().getBindingContext("apiSample");
+            this.copyToClipboard(oCall.getProperty("endpoint"), "apiEndpointCopied", "apiEndpointCopyFailed");
         },
 
-        onCopyApiSample() {
-            this.copyToClipboard(this.getView().getModel("apiSample").getProperty("/body"), "apiSampleCopied", "apiSampleCopyFailed");
+        onCopyApiSample(oEvent) {
+            const oCall = oEvent.getSource().getBindingContext("apiSample");
+            this.copyToClipboard(oCall.getProperty("body"), "apiSampleCopied", "apiSampleCopyFailed");
         },
 
         onCloseApiDialog() {

@@ -2,12 +2,13 @@ sap.ui.define([
     "com/hrpath/log/monitor/cockpit/controller/BaseController",
     "sap/ui/model/Filter",
     "sap/ui/model/FilterOperator",
+    "sap/ui/model/Sorter",
     "sap/ui/model/json/JSONModel",
     "sap/ui/core/format/DateFormat",
     "sap/ui/core/format/NumberFormat",
     "sap/ui/core/theming/Parameters",
     "sap/m/MessageBox"
-], (BaseController, Filter, FilterOperator, JSONModel, DateFormat, NumberFormat, Parameters, MessageBox) => {
+], (BaseController, Filter, FilterOperator, Sorter, JSONModel, DateFormat, NumberFormat, Parameters, MessageBox) => {
     "use strict";
 
     const STATUS_ORDER = ["SUCCESS", "ERROR", "WARNING", "RUNNING"];
@@ -170,8 +171,7 @@ sap.ui.define([
 
         async onShowPayload(oEvent) {
             const oContext = oEvent.getSource().getBindingContext();
-            const sPayload = await oContext.requestProperty("payload");
-            const { text, type } = this._describePayload(sPayload);
+            const { text, type } = this._describePayload(await this._readRecords(oContext.getProperty("ID")));
 
             this.getView().getModel("payload").setData({
                 id: oContext.getProperty("ID"),
@@ -187,19 +187,26 @@ sap.ui.define([
             this._oPayloadDialog.open();
         },
 
-        _describePayload(sPayload) {
-            if (sPayload === null || sPayload === undefined || sPayload === "") {
-                return { text: "", type: this.getText("payloadEmpty") };
-            }
-            try {
-                const vPayload = JSON.parse(sPayload);
-                let sType = this.getText("payloadText");
-                if (Array.isArray(vPayload)) sType = this.getCountText("payloadArray", vPayload.length);
-                else if (vPayload && typeof vPayload === "object") sType = this.getText("payloadObject");
-                return { text: JSON.stringify(vPayload, null, 2), type: sType };
-            } catch {
-                return { text: sPayload, type: this.getText("payloadText") };
-            }
+        /** The log's payload records, every batch, in the order they were sent. */
+        async _readRecords(sLogId) {
+            const oBinding = this.getView().getModel().bindList(
+                `/IntegrationLogs(${sLogId})/payloads`,
+                undefined,
+                new Sorter("sequence")
+            );
+            const aContexts = await oBinding.requestContexts(0, 1000);
+            const aRecords = aContexts.map(oContext => JSON.parse(oContext.getProperty("content")));
+            oBinding.destroy();
+            return aRecords;
+        },
+
+        /** The records as a collection, with how many the log holds. */
+        _describePayload(aRecords) {
+            if (aRecords.length === 0) return { text: "", type: this.getText("payloadEmpty") };
+            return {
+                text: JSON.stringify(aRecords, null, 2),
+                type: this.getCountText("payloadArray", aRecords.length)
+            };
         },
 
         onCopyPayload() {

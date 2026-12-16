@@ -18,115 +18,189 @@
         >
             <items>
                 <IconTabFilter id="apiTabExample" key="example" text="{i18n>apiTabExample}">
-                    <VBox id="apiExampleContent">
-                        <Label id="lblApiEndpoint" text="{i18n>apiEndpoint}" />
-                        <HBox id="apiEndpointRow" alignItems="Center" wrap="Wrap" class="sapUiTinyMarginBottom">
-                            <ObjectStatus
-                                id="apiMethod"
-                                text="POST"
-                                state="Information"
-                                inverted="true"
-                                visible="{= !!${apiSample>/endpoint} }"
-                                class="sapUiTinyMarginEnd"
-                            />
-                            <Text
-                                id="txtApiEndpoint"
-                                text="{= ${apiSample>/endpoint} || ${i18n>apiEndpointUnavailable} }"
-                                class="lmcMonospace"
-                            />
-                            <Button
-                                id="btnCopyApiEndpoint"
-                                icon="sap-icon://copy"
-                                type="Transparent"
-                                tooltip="{i18n>copy}"
-                                visible="{= !!${apiSample>/endpoint} }"
-                                press=".onCopyApiEndpoint"
-                            />
-                        </HBox>
-                        <OverflowToolbar id="apiSampleToolbar" style="Clear">
-                            <Title id="apiSampleTitle" text="{i18n>apiSampleBody}" level="H4" />
-                            <ToolbarSpacer id="apiSampleToolbarSpacer" />
-                            <Button
-                                id="btnCopyApiSample"
-                                text="{i18n>copy}"
-                                icon="sap-icon://copy"
-                                type="Transparent"
-                                press=".onCopyApiSample"
-                            />
-                        </OverflowToolbar>
-                        <TextArea
-                            id="apiSampleText"
-                            value="{apiSample>/display}"
-                            editable="false"
-                            width="100%"
-                            rows="16"
-                            class="lmcMonospace lmcPayload"
-                        />
-                        <Text id="apiSampleHint" text="{i18n>apiSampleHint}" class="lmcHint sapUiTinyMarginTop" />
-                        <Text
-                            id="apiNoFieldsHint"
-                            text="{i18n>apiNoFieldsHint}"
-                            visible="{= !${apiSample>/hasFields} }"
-                            class="lmcHint sapUiTinyMarginTop"
-                        />
-                    </VBox>
+                    <!-- Scrolls inside the tab's own area: the dialog scrolling instead would
+                         leave the content below the tab bar's background -->
+                    <ScrollContainer id="apiExampleScroll" height="100%" vertical="true" horizontal="false">
+                        <VBox id="apiExampleContent" class="sapUiSmallMarginEnd">
+                            <Label id="lblApiEndpoint" text="{i18n>apiEndpoint}" />
+                            <!-- The three calls of the lifecycle, in order -->
+                            <VBox id="apiEndpointList" items="{apiSample>/calls}" class="sapUiTinyMarginBottom">
+                                <VBox id="apiEndpointEntry">
+                                    <Text id="apiCallDescription" text="{apiSample>description}" class="lmcHint sapUiTinyMarginTop" />
+                                    <HBox id="apiCallEndpointRow" alignItems="Center" wrap="Wrap">
+                                        <ObjectStatus
+                                            id="apiCallMethod"
+                                            text="{apiSample>method}"
+                                            state="{apiSample>state}"
+                                            inverted="true"
+                                            visible="{= !!${apiSample>endpoint} }"
+                                            class="sapUiTinyMarginEnd"
+                                        />
+                                        <Text
+                                            id="txtApiCallEndpoint"
+                                            text="{= ${apiSample>endpoint} || ${i18n>apiEndpointUnavailable} }"
+                                            class="lmcMonospace"
+                                        />
+                                        <Button
+                                            id="btnCopyApiCallEndpoint"
+                                            icon="sap-icon://copy"
+                                            type="Transparent"
+                                            tooltip="{i18n>copy}"
+                                            visible="{= !!${apiSample>endpoint} }"
+                                            press=".onCopyApiEndpoint"
+                                        />
+                                    </HBox>
+                                </VBox>
+                            </VBox>
+                            <Label id="lblApiSampleBody" text="{i18n>apiSampleBody}" class="sapUiSmallMarginTop" />
+                            <!-- One tab per step, holding that call's body -->
+                            <IconTabBar
+                                id="apiCallsTabBar"
+                                expandable="false"
+                                headerMode="Inline"
+                                applyContentPadding="false"
+                                items="{apiSample>/calls}"
+                            >
+                                <items>
+                                    <IconTabFilter id="apiCallTab" key="{apiSample>key}" text="{apiSample>tab}">
+                                        <VBox id="apiCallContent">
+                                            <OverflowToolbar id="apiSampleToolbar" style="Clear">
+                                                <ToolbarSpacer id="apiSampleToolbarSpacer" />
+                                                <Button
+                                                    id="btnCopyApiSample"
+                                                    text="{i18n>copy}"
+                                                    icon="sap-icon://copy"
+                                                    type="Transparent"
+                                                    press=".onCopyApiSample"
+                                                />
+                                            </OverflowToolbar>
+                                            <TextArea
+                                                id="apiSampleText"
+                                                value="{apiSample>display}"
+                                                editable="false"
+                                                width="100%"
+                                                rows="12"
+                                                class="lmcMonospace lmcPayload"
+                                            />
+                                            <Text
+                                                id="apiSampleHint"
+                                                text="{i18n>apiSampleHint}"
+                                                visible="{apiSample>payloadHint}"
+                                                class="lmcHint sapUiTinyMarginTop"
+                                            />
+                                            <Text
+                                                id="apiNoFieldsHint"
+                                                text="{i18n>apiNoFieldsHint}"
+                                                visible="{= ${apiSample>payloadHint} &amp;&amp; !${apiSample>/hasFields} }"
+                                                class="lmcHint sapUiTinyMarginTop"
+                                            />
+                                        </VBox>
+                                    </IconTabFilter>
+                                </items>
+                            </IconTabBar>
+                        </VBox>
+                    </ScrollContainer>
                 </IconTabFilter>
                 <IconTabFilter id="apiTabSchema" key="schema" text="{i18n>apiTabSchema}">
-                    <VBox id="apiSchemaContent">
-                        <Table id="apiSchemaTable" class="lmcCard">
-                            <columns>
-                                <Column id="colApiSchemaField">
-                                    <Text id="hdrApiSchemaField" text="{i18n>apiSchemaField}" />
-                                </Column>
-                                <Column id="colApiSchemaType" minScreenWidth="Tablet" demandPopin="true">
-                                    <Text id="hdrApiSchemaType" text="{i18n>apiSchemaType}" />
-                                </Column>
-                                <Column id="colApiSchemaRequired" hAlign="Center" width="8rem">
-                                    <Text id="hdrApiSchemaRequired" text="{i18n>apiSchemaRequired}" />
-                                </Column>
-                                <Column id="colApiSchemaValues" minScreenWidth="Tablet" demandPopin="true">
-                                    <Text id="hdrApiSchemaValues" text="{i18n>apiSchemaValues}" />
-                                </Column>
-                            </columns>
-                            <items>
-                                <ColumnListItem id="apiSchemaRowIntegration">
-                                    <cells>
-                                        <Text id="cellApiSchemaIntegrationField" text="integration_ID" class="lmcMonospace" />
-                                        <Text id="cellApiSchemaIntegrationType" text="{i18n>apiTypeUuid}" />
-                                        <Text id="cellApiSchemaIntegrationRequired" text="{i18n>yes}" />
-                                        <Text id="cellApiSchemaIntegrationValues" text="{i18n>apiValuesIntegration}" />
-                                    </cells>
-                                </ColumnListItem>
-                                <ColumnListItem id="apiSchemaRowExecutedAt">
-                                    <cells>
-                                        <Text id="cellApiSchemaExecutedAtField" text="executedAt" class="lmcMonospace" />
-                                        <Text id="cellApiSchemaExecutedAtType" text="{i18n>apiTypeTimestamp}" />
-                                        <Text id="cellApiSchemaExecutedAtRequired" text="{i18n>yes}" />
-                                        <Text id="cellApiSchemaExecutedAtValues" text="{i18n>apiValuesExecutedAt}" />
-                                    </cells>
-                                </ColumnListItem>
-                                <ColumnListItem id="apiSchemaRowStatus">
-                                    <cells>
-                                        <Text id="cellApiSchemaStatusField" text="status" class="lmcMonospace" />
-                                        <Text id="cellApiSchemaStatusType" text="{i18n>apiTypeString}" />
-                                        <Text id="cellApiSchemaStatusRequired" text="{i18n>yes}" />
-                                        <Text id="cellApiSchemaStatusValues" text="RUNNING, SUCCESS, ERROR, WARNING" class="lmcMonospace" />
-                                    </cells>
-                                </ColumnListItem>
-                                <ColumnListItem id="apiSchemaRowPayload">
-                                    <cells>
-                                        <Text id="cellApiSchemaPayloadField" text="payload" class="lmcMonospace" />
-                                        <Text id="cellApiSchemaPayloadType" text="{i18n>apiTypeJsonString}" />
-                                        <Text id="cellApiSchemaPayloadRequired" text="{i18n>no}" />
-                                        <Text id="cellApiSchemaPayloadValues" text="{i18n>apiValuesPayload}" />
-                                    </cells>
-                                </ColumnListItem>
-                            </items>
-                        </Table>
-                        <Text id="apiSchemaPayloadNote" text="{i18n>apiSchemaPayloadNote}" class="sapUiSmallMarginTop" />
-                        <Text id="apiSchemaFieldsNote" text="{i18n>apiSchemaFieldsNote}" class="lmcHint sapUiTinyMarginTop" />
-                        <Text id="apiSchemaEndpointNote" text="{i18n>apiSchemaEndpointNote}" class="lmcHint sapUiTinyMarginTop" />
-                    </VBox>
+                    <ScrollContainer id="apiSchemaScroll" height="100%" vertical="true" horizontal="false">
+                        <VBox id="apiSchemaContent" class="sapUiSmallMarginEnd">
+                            <Table id="apiSchemaTable" class="lmcCard">
+                                <columns>
+                                    <Column id="colApiSchemaField">
+                                        <Text id="hdrApiSchemaField" text="{i18n>apiSchemaField}" />
+                                    </Column>
+                                    <Column id="colApiSchemaType" minScreenWidth="Tablet" demandPopin="true">
+                                        <Text id="hdrApiSchemaType" text="{i18n>apiSchemaType}" />
+                                    </Column>
+                                    <Column id="colApiSchemaRequired" hAlign="Center" width="8rem">
+                                        <Text id="hdrApiSchemaRequired" text="{i18n>apiSchemaRequired}" />
+                                    </Column>
+                                    <Column id="colApiSchemaValues" minScreenWidth="Tablet" demandPopin="true">
+                                        <Text id="hdrApiSchemaValues" text="{i18n>apiSchemaValues}" />
+                                    </Column>
+                                </columns>
+                                <items>
+                                    <ColumnListItem id="apiSchemaRowIntegration">
+                                        <cells>
+                                            <Text id="cellApiSchemaIntegrationField" text="integration_ID" class="lmcMonospace" />
+                                            <Text id="cellApiSchemaIntegrationType" text="{i18n>apiTypeUuid}" />
+                                            <Text id="cellApiSchemaIntegrationRequired" text="{i18n>yes}" />
+                                            <Text id="cellApiSchemaIntegrationValues" text="{i18n>apiValuesIntegration}" />
+                                        </cells>
+                                    </ColumnListItem>
+                                    <ColumnListItem id="apiSchemaRowExecutedAt">
+                                        <cells>
+                                            <Text id="cellApiSchemaExecutedAtField" text="executedAt" class="lmcMonospace" />
+                                            <Text id="cellApiSchemaExecutedAtType" text="{i18n>apiTypeTimestamp}" />
+                                            <Text id="cellApiSchemaExecutedAtRequired" text="{i18n>yes}" />
+                                            <Text id="cellApiSchemaExecutedAtValues" text="{i18n>apiValuesExecutedAt}" />
+                                        </cells>
+                                    </ColumnListItem>
+                                    <ColumnListItem id="apiSchemaRowStatus">
+                                        <cells>
+                                            <Text id="cellApiSchemaStatusField" text="status" class="lmcMonospace" />
+                                            <Text id="cellApiSchemaStatusType" text="{i18n>apiTypeString}" />
+                                            <Text id="cellApiSchemaStatusRequired" text="{i18n>yes}" />
+                                            <Text id="cellApiSchemaStatusValues" text="RUNNING, SUCCESS, ERROR, WARNING" class="lmcMonospace" />
+                                        </cells>
+                                    </ColumnListItem>
+                                    <ColumnListItem id="apiSchemaRowPayload">
+                                        <cells>
+                                            <Text id="cellApiSchemaPayloadField" text="payload" class="lmcMonospace" />
+                                            <Text id="cellApiSchemaPayloadType" text="{i18n>apiTypeJsonString}" />
+                                            <Text id="cellApiSchemaPayloadRequired" text="{i18n>no}" />
+                                            <Text id="cellApiSchemaPayloadValues" text="{i18n>apiValuesPayload}" />
+                                        </cells>
+                                    </ColumnListItem>
+                                </items>
+                            </Table>
+                            <Text id="apiSchemaPayloadNote" text="{i18n>apiSchemaPayloadNote}" class="sapUiSmallMarginTop" />
+                            <Text id="apiSchemaPayloadRejections" text="{i18n>apiSchemaPayloadRejections}" class="sapUiTinyMarginTop" />
+
+                            <Title id="apiSchemaBatchTitle" text="{i18n>apiSchemaBatchTitle}" level="H4" class="sapUiSmallMarginTop" />
+                            <Text id="apiSchemaBatchNote" text="{i18n>apiSchemaBatchNote}" class="sapUiTinyMarginBottom" />
+                            <Table id="apiSchemaBatchTable" class="lmcCard">
+                                <columns>
+                                    <Column id="colApiSchemaBatchField">
+                                        <Text id="hdrApiSchemaBatchField" text="{i18n>apiSchemaField}" />
+                                    </Column>
+                                    <Column id="colApiSchemaBatchType" minScreenWidth="Tablet" demandPopin="true">
+                                        <Text id="hdrApiSchemaBatchType" text="{i18n>apiSchemaType}" />
+                                    </Column>
+                                    <Column id="colApiSchemaBatchRequired" hAlign="Center" width="8rem">
+                                        <Text id="hdrApiSchemaBatchRequired" text="{i18n>apiSchemaRequired}" />
+                                    </Column>
+                                    <Column id="colApiSchemaBatchValues" minScreenWidth="Tablet" demandPopin="true">
+                                        <Text id="hdrApiSchemaBatchValues" text="{i18n>apiSchemaValues}" />
+                                    </Column>
+                                </columns>
+                                <items>
+                                    <ColumnListItem id="apiSchemaRowBatchLog">
+                                        <cells>
+                                            <Text id="cellApiSchemaBatchLogField" text="integrationLog_ID" class="lmcMonospace" />
+                                            <Text id="cellApiSchemaBatchLogType" text="{i18n>apiTypeUuid}" />
+                                            <Text id="cellApiSchemaBatchLogRequired" text="{i18n>yes}" />
+                                            <Text id="cellApiSchemaBatchLogValues" text="{i18n>apiValuesBatchLog}" />
+                                        </cells>
+                                    </ColumnListItem>
+                                    <ColumnListItem id="apiSchemaRowBatchPayload">
+                                        <cells>
+                                            <Text id="cellApiSchemaBatchPayloadField" text="payload" class="lmcMonospace" />
+                                            <Text id="cellApiSchemaBatchPayloadType" text="{i18n>apiTypeJsonString}" />
+                                            <Text id="cellApiSchemaBatchPayloadRequired" text="{i18n>yes}" />
+                                            <Text id="cellApiSchemaBatchPayloadValues" text="{i18n>apiValuesPayload}" />
+                                        </cells>
+                                    </ColumnListItem>
+                                </items>
+                            </Table>
+
+                            <Title id="apiSchemaNotificationTitle" text="{i18n>apiSchemaNotificationTitle}" level="H4" class="sapUiSmallMarginTop" />
+                            <Text id="apiSchemaNotificationNote" text="{i18n>apiSchemaNotificationNote}" />
+
+                            <Text id="apiSchemaFieldsNote" text="{i18n>apiSchemaFieldsNote}" class="lmcHint sapUiSmallMarginTop" />
+                            <Text id="apiSchemaEndpointNote" text="{i18n>apiSchemaEndpointNote}" class="lmcHint sapUiTinyMarginTop" />
+                        </VBox>
+                    </ScrollContainer>
                 </IconTabFilter>
             </items>
         </IconTabBar>

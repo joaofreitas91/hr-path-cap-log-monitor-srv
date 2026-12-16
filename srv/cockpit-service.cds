@@ -16,6 +16,7 @@ service LogMonitorCockpit @(requires: ['administrator',
     entity IntegrationGroups        as projection on db.IntegrationGroups;
     entity IntegrationNotifications as projection on db.IntegrationNotifications;
     entity IntegrationLogs          as projection on db.IntegrationLogs;
+    entity Payloads                 as projection on db.Payloads;
 
     type StatusCounts {
         running : Integer;
@@ -39,5 +40,11 @@ service LogMonitorCockpit @(requires: ['administrator',
 
     function logMetrics(![from]: Timestamp, to: Timestamp, integrationID: UUID) returns LogMetrics;
 
-    function integrationApiPath() returns String;
+    // The service-relative paths of the ingestion API, for the Integration API reference
+    type ApiPaths {
+        logs     : String;
+        payloads : String;
+    }
+
+    function integrationApiPath() returns ApiPaths;
 }

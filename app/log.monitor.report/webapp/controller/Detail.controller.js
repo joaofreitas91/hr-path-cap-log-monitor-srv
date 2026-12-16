@@ -3,6 +3,7 @@ sap.ui.define([
     "sap/ui/model/json/JSONModel",
     "sap/ui/model/Filter",
     "sap/ui/model/FilterOperator",
+    "sap/ui/model/Sorter",
     "sap/ui/model/type/DateTime",
     "sap/m/MessageBox",
     "sap/m/MessageToast",
@@ -14,7 +15,7 @@ sap.ui.define([
     "sap/ui/export/Spreadsheet",
     "sap/ui/export/library",
     "com/hrpath/log/monitor/report/model/formatter"
-], (Controller, JSONModel, Filter, FilterOperator, DateTimeType, MessageBox, MessageToast, Column, Label, Text, ViewSettingsFilterItem, ViewSettingsItem, Spreadsheet, exportLibrary, formatter) => {
+], (Controller, JSONModel, Filter, FilterOperator, Sorter, DateTimeType, MessageBox, MessageToast, Column, Label, Text, ViewSettingsFilterItem, ViewSettingsItem, Spreadsheet, exportLibrary, formatter) => {
     "use strict";
 
     const EdmType = exportLibrary.EdmType;
@@ -53,17 +54,17 @@ sap.ui.define([
                 oView.bindElement({ path: `/IntegrationLogs(${sLogId})` });
                 const oContext = oView.getElementBinding().getBoundContext();
 
-                const [sPayload, sIntegrationId, bAllowReprocessing, sReprocessFieldId] = await Promise.all([
-                    oContext.requestProperty("payload"),
+                const [aRecords, sIntegrationId, bAllowReprocessing, sReprocessFieldId] = await Promise.all([
+                    this._readRecords(sLogId),
                     oContext.requestProperty("integration_ID"),
                     oContext.requestProperty("integration/allowReprocessing"),
                     oContext.requestProperty("integration/reprocessField_ID")
                 ]);
                 this._sIntegrationId = sIntegrationId;
 
-                oView.getModel("detail").setData(this._describePayload(sPayload));
+                oView.getModel("detail").setData(this._describePayload(aRecords));
                 const aFields = await this._readFields(sIntegrationId);
-                this._buildFieldsTable(aFields, sPayload);
+                this._buildFieldsTable(aFields, aRecords);
                 this._setupReprocessing(bAllowReprocessing, sReprocessFieldId, aFields);
             } catch (e) {
                 MessageToast.show(this.getText("errorLoadingLogs"));
@@ -71,6 +72,19 @@ sap.ui.define([
             } finally {
                 oPage.setBusy(false);
             }
+        },
+
+        /** The log's payload records, every batch, in the order they were sent. */
+        async _readRecords(sLogId) {
+            const oBinding = this.getOwnerComponent().getModel().bindList(
+                `/IntegrationLogs(${sLogId})/payloads`,
+                undefined,
+                new Sorter("sequence")
+            );
+            const aContexts = await oBinding.requestContexts(0, 1000);
+            const aRecords = aContexts.map(oContext => JSON.parse(oContext.getProperty("content")));
+            oBinding.destroy();
+            return aRecords;
         },
 
         async _readFields(sIntegrationId) {
@@ -86,11 +100,8 @@ sap.ui.define([
             return aFields;
         },
 
-        /**
-         * One column per declared field; an array payload yields one row per element,
-         * any other payload a single row.
-         */
-        _buildFieldsTable(aFields, sPayload) {
+        /** One column per declared field, one row per payload record. */
+        _buildFieldsTable(aFields, aRecords) {
             const oTable = this.byId("fieldsTable");
             oTable.unbindRows();
             oTable.destroyColumns();
@@ -107,11 +118,6 @@ sap.ui.define([
                     template: new Text({ text: `{logs>${oField.fieldName}}`, wrapping: false })
                 }));
             });
-
-            let aRecords = [{}];
-            try {
-                aRecords = [].concat(JSON.parse(sPayload || "{}"));
-            } catch { /* not JSON: the payload block shows the raw text */ }
 
             const aRows = aRecords.map(oRecord => Object.fromEntries(
                 aFields.map(oField => [oField.fieldName, oRecord?.[oField.fieldName] ?? null])
@@ -338,19 +344,13 @@ sap.ui.define([
             return sFieldName.replace(/[^A-Za-z0-9]/g, "_");
         },
 
-        _describePayload(sPayload) {
-            if (sPayload === null || sPayload === undefined || sPayload === "") {
-                return { text: "", type: this.getText("payloadEmpty") };
-            }
-            try {
-                const vPayload = JSON.parse(sPayload);
-                let sType = this.getText("payloadText");
-                if (Array.isArray(vPayload)) sType = this.getCountText("payloadArray", vPayload.length);
-                else if (vPayload && typeof vPayload === "object") sType = this.getText("payloadObject");
-                return { text: JSON.stringify(vPayload, null, 2), type: sType };
-            } catch {
-                return { text: sPayload, type: this.getText("payloadText") };
-            }
+        /** The records as a collection, with how many the log holds. */
+        _describePayload(aRecords) {
+            if (aRecords.length === 0) return { text: "", type: this.getText("payloadEmpty") };
+            return {
+                text: JSON.stringify(aRecords, null, 2),
+                type: this.getCountText("payloadArray", aRecords.length)
+            };
         },
 
         async onCopyPayload() {

@@ -31,33 +31,20 @@ const formatTimestamp = vTimestamp => {
 
 const NO_PAYLOAD = 'Esta execução não possui payload.';
 
-// The payload is a JSON string whose keys are declared per integration in IntegrationFields,
-// so configured keys are shown with their label and anything else with the key itself.
-const payloadBlocks = (sPayload, aFields) => {
-    if (!sPayload || !String(sPayload).trim()) return { empty: NO_PAYLOAD };
-
-    let vPayload;
-    try {
-        vPayload = JSON.parse(sPayload);
-    } catch {
-        return { raw: sPayload };
-    }
-
+// The payload records hold keys declared per integration in IntegrationFields, so configured keys
+// are shown with their label and anything else with the key itself. One block per record.
+const payloadBlocks = (aRecords, aFields) => {
     const mLabels = new Map((aFields ?? []).map(oField => [oField.fieldName, oField.label]));
-    const entriesOf = vElement => {
-        if (vElement === null || typeof vElement !== 'object') return [['Valor', vElement]];
-        return Object.entries(vElement).map(([sKey, vValue]) => [
-            mLabels.get(sKey) ?? sKey,
-            vValue !== null && typeof vValue === 'object' ? JSON.stringify(vValue) : vValue
-        ]);
-    };
+    const entriesOf = oRecord => Object.entries(oRecord ?? {}).map(([sKey, vValue]) => [
+        mLabels.get(sKey) ?? sKey,
+        vValue !== null && typeof vValue === 'object' ? JSON.stringify(vValue) : vValue
+    ]);
 
-    const aElements = Array.isArray(vPayload) ? vPayload : [vPayload];
-    const aBlocks = aElements.map(entriesOf).filter(aEntries => aEntries.length > 0);
+    const aBlocks = (aRecords ?? []).map(entriesOf).filter(aEntries => aEntries.length > 0);
     return aBlocks.length > 0 ? { blocks: aBlocks } : { empty: NO_PAYLOAD };
 };
 
-export const render = ({ log, integration, fields }) => {
+export const render = ({ log, integration, fields, records }) => {
     const oStatus = STATUS[log.status] ?? { text: log.status ?? '', color: '#6a6d70' };
     const sExecutedAt = formatTimestamp(log.executedAt);
     const aDetails = [
@@ -73,12 +60,10 @@ export const render = ({ log, integration, fields }) => {
                                 <td style="padding: 6px 0; color: #32363a; font-size: 13px; vertical-align: top;">${escape(sValue)}</td>
                             </tr>`).join('');
 
-    const oPayload = payloadBlocks(log.payload, fields);
+    const oPayload = payloadBlocks(records, fields);
     const sPayloadHtml = oPayload.empty
         ? `<p style="margin: 0; color: #6a6d70; font-size: 13px;">${escape(oPayload.empty)}</p>`
-        : oPayload.raw
-            ? `<pre style="margin: 0; padding: 12px; background-color: #f5f6f7; border: 1px solid #e5e5e5; border-radius: 4px; color: #32363a; font-size: 12px; white-space: pre-wrap; word-break: break-word;">${escape(oPayload.raw)}</pre>`
-            : oPayload.blocks.map(aEntries => `<table role="presentation" cellpadding="0" cellspacing="0" style="width: 100%; margin: 0 0 12px 0; background-color: #f5f6f7; border: 1px solid #e5e5e5; border-radius: 4px;">${aEntries.map(([sLabel, vValue]) => `
+        : oPayload.blocks.map(aEntries => `<table role="presentation" cellpadding="0" cellspacing="0" style="width: 100%; margin: 0 0 12px 0; background-color: #f5f6f7; border: 1px solid #e5e5e5; border-radius: 4px;">${aEntries.map(([sLabel, vValue]) => `
                                 <tr>
                                     <td style="padding: 6px 12px; color: #6a6d70; font-size: 13px; white-space: nowrap; vertical-align: top;">${escape(sLabel)}</td>
                                     <td style="padding: 6px 12px; color: #32363a; font-size: 13px; vertical-align: top; word-break: break-word;">${escape(vValue ?? '')}</td>
@@ -117,12 +102,10 @@ export const render = ({ log, integration, fields }) => {
 
     const aPayloadText = oPayload.empty
         ? [oPayload.empty]
-        : oPayload.raw
-            ? [oPayload.raw]
-            : oPayload.blocks.flatMap((aEntries, iIndex) => [
-                ...(oPayload.blocks.length > 1 ? [`- item ${iIndex + 1}`] : []),
-                ...aEntries.map(([sLabel, vValue]) => `${sLabel}: ${vValue ?? ''}`)
-            ]);
+        : oPayload.blocks.flatMap((aEntries, iIndex) => [
+            ...(oPayload.blocks.length > 1 ? [`- item ${iIndex + 1}`] : []),
+            ...aEntries.map(([sLabel, vValue]) => `${sLabel}: ${vValue ?? ''}`)
+        ]);
 
     const text = [
         `${oStatus.text} - ${integration?.description ?? ''}`,

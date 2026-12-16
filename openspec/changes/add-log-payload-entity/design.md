@@ -52,7 +52,7 @@ The column is gone, so `payload` would no longer exist in `$metadata` and OData 
 
 `IntegrationLogs` loses `@insertonly` in the ingestion service so it accepts `PATCH`; its db `@restrict` gains `UPDATE` for `system-user`, and READ stays ungranted, so the sender still cannot read logs back. A `before UPDATE` handler rejects any element other than `status` with `ONLY_STATUS_UPDATABLE`, which keeps the ingestion API to "create, append, finalise" even though the entity itself is now updatable.
 
-Consequence to accept: without `@insertonly` the log POST answers 201 with the created log instead of 204. The response carries no data the caller did not send, and the notification work no longer depends on reading the log from `req.data`.
+Verified consequence: the log POST keeps answering 204 with the new log's `location`, because READ stays ungranted for `system-user` and CAP therefore returns no representation. The notification work no longer depends on reading the log from `req.data` either way.
 
 ### Notification on leaving `RUNNING`
 

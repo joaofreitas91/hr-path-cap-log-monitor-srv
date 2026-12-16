@@ -108,7 +108,11 @@ type ExecutionStatus : String(20) enum {
 
 entity IntegrationLogs @(restrict: [
     {
-        grant: ['CREATE'],
+        // UPDATE is the finalising PATCH of the status; srv/integration-service.js rejects any other element
+        grant: [
+            'CREATE',
+            'UPDATE'
+        ],
         to   : 'system-user',
     },
     {
@@ -128,8 +132,37 @@ entity IntegrationLogs @(restrict: [
     @assert.enum
     status      : ExecutionStatus;
 
-    payload     : LargeString;
-
     @mandatory
     integration : Association to Integrations;
+
+    payloads    : Composition of many Payloads
+                      on payloads.integrationLog = $self;
+}
+
+// One payload record of an execution: the keys are dynamic per integration (IntegrationFields),
+// so the record stays a JSON object string. The access rules mirror IntegrationLogs — deliberately
+// without a "not exists" fallback, so the records of an integration without groups stay hidden.
+entity Payloads @(restrict: [
+    {
+        grant: ['CREATE'],
+        to   : 'system-user',
+    },
+    {
+        grant: ['READ'],
+        to   : 'report-viewer',
+        where: 'integrationLog.integration.integrationGroups.group.userGroups.user.email = $user'
+    },
+    {
+        grant: ['*'],
+        to   : 'administrator',
+    }
+]) : cuid, managed {
+    @mandatory
+    integrationLog : Association to IntegrationLogs;
+
+    // Position within the execution, counted across every batch: the rows of one request share
+    // the same createdAt, so without it the records of a batch have no deterministic order
+    sequence       : Integer;
+
+    content        : LargeString;
 }

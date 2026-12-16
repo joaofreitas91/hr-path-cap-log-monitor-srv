@@ -178,6 +178,6 @@ export default function () {
     // instead of repeating it in the app.
     this.on('integrationApiPath', () => {
         const sPath = cds.services.LogMonitorIntegration?.path ?? '/odata/v4/log-monitor-integration';
-        return `${sPath}/IntegrationLogs`;
+        return { logs: `${sPath}/IntegrationLogs`, payloads: `${sPath}/Payloads` };
     });
 }
