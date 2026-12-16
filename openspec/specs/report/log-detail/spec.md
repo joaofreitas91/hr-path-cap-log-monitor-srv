@@ -18,18 +18,22 @@ The detail column SHALL show the integration description as its title, the statu
 - **THEN** the list returns to a single full-width column
 
 ### Requirement: Custom fields table
-The detail SHALL show the payload fields declared for the log's integration in a table, one column per declared field. A payload that is a JSON array SHALL produce one row per array element; any other payload SHALL produce a single row. A field missing from the payload SHALL leave its cell empty rather than failing. The table SHALL show at most 15 rows at a time: beyond that the remaining rows SHALL be reached by scrolling inside the table, with the column headers staying visible, and the page itself SHALL NOT grow with the number of rows. No row SHALL be dropped — the cap is on the visible height only, and the row counter SHALL keep reporting every row matching the current filters. With 15 rows or fewer the table SHALL shrink to its content and show no scroll area.
+The detail SHALL show the payload fields declared for the log's integration in a table, one column per declared field, over the log's payload records: one row per record, covering every batch of that log, in the order the records were sent. A field missing from a record SHALL leave its cell empty rather than failing. The table SHALL show at most 15 rows at a time: beyond that the remaining rows SHALL be reached by scrolling inside the table, with the column headers staying visible, and the page itself SHALL NOT grow with the number of rows. No row SHALL be dropped — the cap is on the visible height only, and the row counter SHALL keep reporting every row matching the current filters. With 15 rows or fewer the table SHALL shrink to its content and show no scroll area.
 
 #### Scenario: Object payload
-- **WHEN** the integration declares the fields `employeeId` and `name`, and the payload is `{"employeeId":"42","name":"Ana"}`
+- **WHEN** the integration declares the fields `employeeId` and `name`, and the log holds the single payload record `{"employeeId":"42","name":"Ana"}`
 - **THEN** the table shows one row with 42 and Ana
 
 #### Scenario: Array payload
-- **WHEN** the payload is a JSON array with 3 objects
-- **THEN** the table shows 3 rows, one per object
+- **WHEN** the log holds 3 payload records
+- **THEN** the table shows 3 rows, one per record
+
+#### Scenario: Records of several batches
+- **WHEN** the log was created with 2 records and 2 more were appended to it afterwards
+- **THEN** the table shows 4 rows, the appended ones after the first two
 
 #### Scenario: Field absent from the payload
-- **WHEN** the integration declares `costCenter` but the payload has no such key
+- **WHEN** the integration declares `costCenter` but a record has no such key
 - **THEN** the `costCenter` cell of that row is empty and the other cells are still shown
 
 #### Scenario: Integration without declared fields
@@ -37,30 +41,30 @@ The detail SHALL show the payload fields declared for the log's integration in a
 - **THEN** an illustrated empty state is shown in place of the field rows
 
 #### Scenario: Payload longer than the cap
-- **WHEN** the payload is a JSON array with 40 objects
+- **WHEN** the log holds 40 payload records
 - **THEN** 15 rows are visible, the other 25 are reached by scrolling inside the table with the headers still visible, and the counter reports 40
 
 #### Scenario: Payload shorter than the cap
-- **WHEN** the payload is a JSON array with 3 objects
+- **WHEN** the log holds 3 payload records
 - **THEN** the table is as tall as its 3 rows and offers no scroll area
 
 ### Requirement: Payload block
-The detail SHALL show the raw payload as read-only, pretty-printed JSON in a monospaced block, together with an indication of the payload type: JSON object, array with N objects, plain text when the payload is not valid JSON, or empty when there is no payload. A payload that is not valid JSON SHALL be shown verbatim, without an error.
+The detail SHALL show the log's payload records as read-only, pretty-printed JSON in a monospaced block — the records as a collection, in the order they were sent, covering every batch — together with an indication of how many records the log holds, or that it holds none.
 
 #### Scenario: Object payload
-- **WHEN** the payload is `{"employeeId":"42"}`
-- **THEN** the block shows it indented over multiple lines and the type is reported as a JSON object
+- **WHEN** the log holds the single payload record `{"employeeId":"42"}`
+- **THEN** the block shows the collection indented over multiple lines and reports one record
 
 #### Scenario: Array payload
-- **WHEN** the payload is a JSON array with 3 objects
-- **THEN** the type is reported as an array with 3 objects
+- **WHEN** the log holds 3 payload records
+- **THEN** the block shows the 3 records, in the order they were sent, and reports that there are 3
 
 #### Scenario: Non-JSON payload
-- **WHEN** the payload is not valid JSON
-- **THEN** the raw text is shown as it is and the type is reported as plain text
+- **WHEN** an external system posts a payload that is not valid JSON
+- **THEN** the ingestion rejects it, so no log whose payload block would hold raw text can be opened
 
 #### Scenario: Empty payload
-- **WHEN** the log has no payload
+- **WHEN** the log holds no payload record
 - **THEN** the block is empty and the type is reported as empty
 
 ### Requirement: Copy the payload
@@ -118,10 +122,10 @@ The custom fields table SHALL offer a search field that keeps the rows in which 
 - **THEN** the search field is empty, no value is selected, every row of the new payload is listed and the filter pages offer the values of that payload
 
 ### Requirement: Sort the custom fields table
-The custom fields table SHALL let the viewer order its rows by any field declared for the log's integration; sortability SHALL NOT be configurable per field. Sorting SHALL use the table's own sorting: every column SHALL declare the field it sorts by, so the table offers ascending and descending order for it and shows the sort indicator on the sorted column. Sorting one column SHALL replace the previous order. Sorting SHALL happen over the rows produced from the payload, leaving the payload block itself unchanged, and a log SHALL open with its rows in the order of its payload.
+The custom fields table SHALL let the viewer order its rows by any field declared for the log's integration; sortability SHALL NOT be configurable per field. Sorting SHALL use the table's own sorting: every column SHALL declare the field it sorts by, so the table offers ascending and descending order for it and shows the sort indicator on the sorted column. Sorting one column SHALL replace the previous order. Sorting SHALL happen over the rows produced from the payload records, leaving the payload block itself unchanged, and a log SHALL open with its rows in the order its records were sent.
 
 #### Scenario: Sort an array payload
-- **WHEN** the payload is an array of 10 objects and the viewer sorts the `employeeId` column ascending
+- **WHEN** the log holds 10 payload records and the viewer sorts the `employeeId` column ascending
 - **THEN** the 10 rows are ordered by `employeeId` ascending and that column shows the ascending indicator
 
 #### Scenario: Reverse the direction
@@ -133,30 +137,30 @@ The custom fields table SHALL let the viewer order its rows by any field declare
 - **THEN** the filtered rows are shown in the sorted order, and changing a filter afterwards keeps that order
 
 #### Scenario: Sorting does not touch the payload block
-- **WHEN** the viewer sorts the table of a log whose payload is an array
-- **THEN** the raw payload block still shows the objects in their original order
+- **WHEN** the viewer sorts the table of a log holding several records
+- **THEN** the raw payload block still shows the records in the order they were sent
 
 #### Scenario: Single-row payload
-- **WHEN** the payload is a single object and the viewer sorts a column
+- **WHEN** the log holds one payload record and the viewer sorts a column
 - **THEN** the one row stays shown and nothing fails
 
 #### Scenario: A newly opened log
 - **WHEN** the viewer opens another log
-- **THEN** its rows are in the order of its own payload, with no column sorted
+- **THEN** its rows are in the order of its own records, with no column sorted
 
 ### Requirement: Export the custom fields
-The custom fields table SHALL offer an "Exportar" action that produces a spreadsheet file with one column per field declared for the log's integration, using each field's label as the column header, and the rows exactly as displayed — same rows, same order. A field missing from the payload SHALL leave its cell empty, as it does on screen. When the integration declares no field the action SHALL be unavailable.
+The custom fields table SHALL offer an "Exportar" action that produces a spreadsheet file with one column per field declared for the log's integration, using each field's label as the column header, and the rows exactly as displayed — same rows, same order. A field missing from a record SHALL leave its cell empty, as it does on screen. When the integration declares no field the action SHALL be unavailable.
 
 #### Scenario: Export an array payload
-- **WHEN** the integration declares `employeeId` ("Matrícula") and `name` ("Nome"), the payload is an array of 10 objects and the viewer presses "Exportar"
+- **WHEN** the integration declares `employeeId` ("Matrícula") and `name` ("Nome"), the log holds 10 payload records and the viewer presses "Exportar"
 - **THEN** a spreadsheet file with the headers "Matrícula" and "Nome" and 10 rows is downloaded
 
 #### Scenario: Export a single-object payload
-- **WHEN** the payload is a single object
+- **WHEN** the log holds one payload record
 - **THEN** the file holds one row
 
 #### Scenario: Field absent from the payload
-- **WHEN** a declared field has no key in the payload
+- **WHEN** a declared field has no key in a record
 - **THEN** its column is present in the file and its cell is empty
 
 #### Scenario: Integration without declared fields
