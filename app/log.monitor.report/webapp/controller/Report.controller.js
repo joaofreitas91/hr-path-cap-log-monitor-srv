@@ -291,16 +291,13 @@ sap.ui.define([
             return this.getOwnerComponent().getModel("i18n").getResourceBundle().getText(sKey);
         },
 
+        // The two-column layout comes with the route, declared in the manifest, so that a
+        // link opened directly on a log lands on it as well
         onIntegrationPress(oEvent) {
             const oContext = oEvent.getSource().getBindingContext();
-            this._getFCL().setLayout("TwoColumnsMidExpanded");
             this.getOwnerComponent().getRouter().navTo("RouteDetail", {
                 logId: oContext.getProperty("ID")
             });
-        },
-
-        _getFCL() {
-            return this.getOwnerComponent().getRootControl().byId("app");
         }
     });
 });

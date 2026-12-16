@@ -25,6 +25,9 @@ The alternative was to leave the close as it is and reload from the press handle
 **The navigation pushes a history entry rather than replacing one.**
 Opening a log pushes one, so closing pushing another keeps back and forward symmetric: back after a close returns to the log that was open. Replacing would silently drop that entry and make the back button jump over the log the viewer just looked at.
 
+**The layout is declared on the routes, not set by the handler that navigates.**
+Opening a log used to be two steps — `setLayout("TwoColumnsMidExpanded")` in the press handler, then `navTo` — which meant that the one way into a log that goes through no handler, a link opened straight on `log/<id>`, reached a mid column the layout never expanded: the app came up showing only the list, against what `report/log-list` already requires of a direct link. `sap.f.routing.Router` takes a `layout` per route and applies it whenever the route's targets are placed (`sap.f.routing.Target.beforePlacingViewIntoContainer`, which the core target calls on every display, not only the first), so declaring `OneColumn` on `RouteMaster` and `TwoColumnsMidExpanded` on `RouteDetail` covers the press, the direct link, the close and the browser's back and forward with one source of truth. Both manual `setLayout` calls go away with it; the close button is left navigating, which is the whole of what it does.
+
 **The data is fresh because each open builds new bindings.**
 `_load` calls `bindElement` and creates a fresh `bindList` for the payload records; an OData V4 binding owns its cache, so both request from the server on every route match. Nothing has to be invalidated or refreshed explicitly — the bug was only ever that `_load` was not being called.
 

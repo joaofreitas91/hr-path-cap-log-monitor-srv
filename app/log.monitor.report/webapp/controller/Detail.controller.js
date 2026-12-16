@@ -379,8 +379,14 @@ sap.ui.define([
             this._getFCL().setLayout("TwoColumnsMidExpanded");
         },
 
+        /**
+         * Navigating back to the list, and not only collapsing the column, keeps the hash in
+         * step with what is on screen: the route matches again the next time a log is opened —
+         * the one just closed included — which is what reloads it. The layout comes with the
+         * route, declared in the manifest.
+         */
         onCloseColumn() {
-            this._getFCL().setLayout("OneColumn");
+            this.getOwnerComponent().getRouter().navTo("RouteMaster");
         },
 
         _getFCL() {

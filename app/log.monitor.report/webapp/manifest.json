@@ -122,6 +122,7 @@
         {
           "name": "RouteMaster",
           "pattern": "",
+          "layout": "OneColumn",
           "target": [
             "TargetMaster"
           ]
@@ -129,6 +130,7 @@
         {
           "name": "RouteDetail",
           "pattern": "log/{logId}",
+          "layout": "TwoColumnsMidExpanded",
           "target": [
             "TargetMaster",
             "TargetLogDetail"
